@@ -1,0 +1,10 @@
+# Rust
+backend/target/
+# secrets / local env
+backend/.env
+frontend/.env.local
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo

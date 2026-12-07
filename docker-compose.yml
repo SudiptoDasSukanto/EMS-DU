@@ -1,0 +1,16 @@
+# Optional: PostgreSQL in Docker instead of a local install.
+#   docker compose up -d
+# Matches backend/.env.example: postgres://postgres:postgres@localhost:5432/ems
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ems
+    ports:
+      - "5432:5432"
+    volumes:
+      - ems-pgdata:/var/lib/postgresql/data
+volumes:
+  ems-pgdata:
