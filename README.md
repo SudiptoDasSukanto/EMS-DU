@@ -10,25 +10,113 @@ It has the same screens and the same end-to-end exam flow, but the data now live
 | Frontend | Next.js 14 (App Router) · React 18 · TypeScript | [`frontend/`](frontend) |
 | Smoke test | Node 18+ script that walks the API end to end | [`scripts/smoke-test.mjs`](scripts/smoke-test.mjs) |
 
-## Quick start (after installing Rust, PostgreSQL and Node – see [docs/SETUP.md](docs/SETUP.md))
+## How to run
+
+### 1. Install the requirements (one time)
+
+| Tool | Version | Windows install |
+|---|---|---|
+| Visual Studio Build Tools | 2022, with the **Desktop development with C++** workload | https://visualstudio.microsoft.com/visual-cpp-build-tools/ |
+| Rust | stable, **MSVC** toolchain | https://rustup.rs, then `rustup default stable-x86_64-pc-windows-msvc` |
+| PostgreSQL | 14 or newer (16 recommended) | https://www.postgresql.org/download/windows/ |
+| Node.js | 18 or newer | https://nodejs.org |
+
+You can also install them with winget:
 
 ```powershell
-# 1. database
-psql -U postgres -c "CREATE DATABASE ems;"
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install Rustlang.Rustup
+winget install PostgreSQL.PostgreSQL.16
+winget install OpenJS.NodeJS.LTS
+```
 
-# 2. backend  (creates the tables and loads the dummy data on first start)
+Afterwards, open a **new** terminal and check:
+
+```powershell
+rustc --version
+node --version
+psql --version
+```
+
+If `psql` is not found, add `C:\Program Files\PostgreSQL\16\bin` to your PATH. macOS and Linux steps are in [docs/SETUP.md](docs/SETUP.md).
+
+### 2. Start PostgreSQL and create the database (one time)
+
+On Windows, PostgreSQL runs as a service (`postgresql-x64-16`) that starts automatically with the PC.
+
+```powershell
+Get-Service postgresql-x64-16                 # Status should be "Running"
+Start-Service postgresql-x64-16               # only if it is stopped (admin PowerShell)
+psql -U postgres -c "CREATE DATABASE ems;"    # asks for the postgres password you chose during install
+```
+
+To run PostgreSQL in Docker instead, use `docker compose up -d` in this folder. That creates the `ems` database with user `postgres` and password `postgres`.
+
+### 3. Clone and configure
+
+```powershell
+git clone https://github.com/SudiptoDasSukanto/EMS-DU.git
+cd EMS-DU
+copy backend\.env.example backend\.env
+```
+
+Open `backend\.env`. If your postgres password is not `postgres`, change it in `DATABASE_URL`:
+
+```
+DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/ems
+```
+
+### 4. Run the backend (terminal 1)
+
+```powershell
 cd backend
-copy .env.example .env        # then edit DATABASE_URL if your postgres password is not "postgres"
 cargo run
+```
 
-# 3. frontend  (second terminal)
+- The first build takes a few minutes.
+- On the first start, the backend creates all tables and loads the dummy data (`backend/migrations/`) by itself.
+- It is ready when you see `EMS API listening on http://127.0.0.1:8080`.
+- To check it, open http://127.0.0.1:8080/api/health. It should show `{"status":"ok"}`.
+
+### 5. Run the frontend (terminal 2)
+
+```powershell
 cd frontend
-npm install
+npm install        # first time only
 npm run dev
 ```
 
-Open **http://localhost:3000**. Either sign in (every demo account uses the password `password`) or pick a user from the demo list.
-Inside the app, use the **Simulate as** box in the top bar to switch roles, and **Reset data** to restore the dummy data.
+Open **http://localhost:3000**.
+
+- **Sign in:** use a demo account (every one uses the password `password`), or click a user in the demo list.
+- **Switch role:** use the **Simulate as** box in the top bar.
+- **Start over:** **Reset data** restores the original dummy data.
+
+### 6. Test (optional)
+
+With the backend running:
+
+```powershell
+node scripts/smoke-test.mjs     # API end-to-end test, should end with "… passed, 0 failed"
+cd backend
+cargo test                      # unit tests for the business rules
+```
+
+The click-through test plan for every role is in [docs/TESTING.md](docs/TESTING.md).
+
+### Next time
+
+Only steps 4 and 5 are needed: `cargo run` in `backend` and `npm run dev` in `frontend`. PostgreSQL is already running as a service.
+
+### Common problems
+
+| Problem | Fix |
+|---|---|
+| `linker 'link.exe' not found` | Install the VS Build Tools with the C++ workload, then open a new terminal |
+| `dlltool` / `as.exe` errors, or the exe crashes with `0xc0000005` | You are on the GNU toolchain: run `rustup default stable-x86_64-pc-windows-msvc`, then `cargo clean` |
+| `password authentication failed` | Wrong password in `DATABASE_URL` in `backend\.env` |
+| `database "ems" does not exist` | Run `psql -U postgres -c "CREATE DATABASE ems;"` |
+| Login page says "Cannot reach the API" | The backend is not running on port 8080 |
 
 ## Documentation
 
